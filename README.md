@@ -172,7 +172,7 @@ This shows how sensor readings evolve over the full lifecycle of Engine 1. You c
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/lstm-predictive-maintenance.git
+git clone https://github.com/tomaspmz/lstm-predictive-maintenance.git
 cd lstm-predictive-maintenance
 
 # Create a virtual environment
