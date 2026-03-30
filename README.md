@@ -97,7 +97,7 @@ Input (batch, 30, 16)
 | Total parameters | **56,385** |
 | Optimizer | Adam (lr=0.001) |
 | LR Scheduler | ReduceLROnPlateau (factor=0.5, patience=5) |
-| Loss function | MSE |
+| Loss function | Asymmetric MSE (Penalty=3.0) |
 | Gradient clipping | max_norm=1.0 |
 
 ---
@@ -108,9 +108,10 @@ Input (batch, 30, 16)
 
 | Metric | Value |
 |---|---|
-| **RMSE** | **16.87 cycles** |
-| **MAE** | **14.33 cycles** |
-| **PHM08 Score** | **483.62** |
+| **RMSE** | **16.78 cycles** |
+| **MAE** | **13.13 cycles** |
+| **PHM08 Score** | **382.41** |
+| **Mean Error Bias** | **-2.08 cycles (Conservative)** |
 
 ### Comparison with Literature
 
@@ -119,7 +120,7 @@ Input (batch, 30, 16)
 | MLP (Heimes, 2008) | 25.01 |
 | SVR (Benkedjouh et al.) | 20.96 |
 | CNN (Babu et al., 2016) | 18.45 |
-| **LSTM (this repo)** | **16.87** |
+| **LSTM (this repo)** | **16.78** |
 | Deep LSTM (Zheng et al.) | 16.14 |
 | DA-RNN (Khorasgani et al.) | 15.62 |
 
@@ -143,7 +144,7 @@ Points close to the diagonal indicate accurate predictions. The color encodes th
 
 ### Error Distribution
 
-The error distribution shows a slight positive bias (mean: +5.91 cycles), meaning the model tends to slightly overestimate RUL. In practice, this could be addressed with asymmetric loss functions.
+The error distribution shows a slight negative, conservative bias (mean: -2.08 cycles), meaning the model tends to slightly under-estimate RUL to stay safe. This is achieved using a custom **Asymmetric MSE Loss** that penalizes risky late predictions (overestimations) 3x more heavily than early predictions.
 
 ![Error Distribution](results/figures/error_distribution.png)
 
@@ -267,7 +268,7 @@ We deliberately use a unidirectional (not bidirectional) LSTM because in real-wo
 - [ ] **Multi-task learning** — Jointly predict RUL and fault type
 - [ ] **FD002–FD004 subsets** — Extend to multi-condition and multi-fault scenarios
 - [ ] **Transformer baseline** — Compare with a Transformer encoder for sequence modeling
-- [ ] **Asymmetric loss** — Penalize late predictions more heavily (as in the PHM08 scoring function)
+- [x] **Asymmetric loss** — Penalize late predictions more heavily (as in the PHM08 scoring function)
 - [ ] **Uncertainty quantification** — Monte Carlo dropout or ensemble methods for confidence intervals
 
 ---
