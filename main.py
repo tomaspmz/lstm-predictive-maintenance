@@ -71,6 +71,8 @@ LEARNING_RATE   = 0.001         # Initial learning rate (Adam)
 PATIENCE        = 15            # Early stopping patience
 VAL_SPLIT       = 0.2           # Fraction of training data used for validation
 RANDOM_SEED     = 42            # For reproducibility
+LATE_PENALTY_WT = 3.0           # Asymmetric loss: penalize late predictions 3x more
+                                # (1.0 = standard MSE, higher = more conservative)
 
 # Output
 RESULTS_DIR     = "results"
@@ -82,13 +84,13 @@ def get_device():
     """Automatically select the best available device."""
     if torch.cuda.is_available():
         device = torch.device("cuda")
-        print(f"🔥 Using GPU: {torch.cuda.get_device_name(0)}")
+        print(f"Using GPU: {torch.cuda.get_device_name(0)}")
     elif torch.backends.mps.is_available():
         device = torch.device("mps")
-        print("🍎 Using Apple Silicon (MPS)")
+        print("Using Apple Silicon (MPS)")
     else:
         device = torch.device("cpu")
-        print("💻 Using CPU")
+        print("Using CPU")
     return device
 
 
@@ -110,22 +112,22 @@ def main():
     os.makedirs(FIGURES_DIR, exist_ok=True)
     
     # ─── Step 1: Download and load data ───────────────────────────────────
-    print("\n📁 Step 1: Loading dataset...")
+    print("\nStep 1: Loading dataset...")
     download_dataset(DATA_DIR)
     train_df, test_df, rul_true = load_raw_data(DATA_DIR, SUBSET)
     
     # ─── Step 2: Preprocess ───────────────────────────────────────────────
-    print("\n⚙️  Step 2: Preprocessing...")
+    print("\nStep 2: Preprocessing...")
     train_df, test_df, feature_cols = preprocess(train_df, test_df, max_rul=MAX_RUL)
     
     # Plot the RUL timeline and sensor degradation BEFORE creating sequences
     # (these use the full DataFrame, not the windowed sequences)
-    print("\n📊 Generating data exploration plots...")
+    print("\nGenerating data exploration plots...")
     plot_rul_timeline(train_df, save_dir=FIGURES_DIR)
     plot_sensor_degradation(train_df, feature_cols, engine_id=1, save_dir=FIGURES_DIR)
     
     # ─── Step 3: Create sequences ─────────────────────────────────────────
-    print("\n🔄 Step 3: Creating sequences...")
+    print("\nStep 3: Creating sequences...")
     X, y = create_sequences(train_df, feature_cols, sequence_length=SEQUENCE_LENGTH)
     
     # Split into train/val sets — stratifying by engine isn't necessary here
@@ -141,7 +143,7 @@ def main():
     y_test = rul_true["RUL"].values.astype(np.float32)
     
     # ─── Step 4: Build model ──────────────────────────────────────────────
-    print("\n🏗️  Step 4: Building model...")
+    print("\nStep 4: Building model...")
     num_features = len(feature_cols)
     model = build_model(
         input_dim=num_features,
@@ -153,7 +155,7 @@ def main():
     )
     
     # ─── Step 5: Train ────────────────────────────────────────────────────
-    print("\n🚀 Step 5: Training...")
+    print("\nStep 5: Training...")
     history = train_model(
         model, X_train, y_train, X_val, y_val,
         device=device,
@@ -161,6 +163,7 @@ def main():
         batch_size=BATCH_SIZE,
         learning_rate=LEARNING_RATE,
         patience=PATIENCE,
+        late_penalty_weight=LATE_PENALTY_WT,
     )
     
     # Save the trained model
@@ -178,10 +181,10 @@ def main():
         },
         "history": history,
     }, MODEL_SAVE_PATH)
-    print(f"  ✓ Model saved to: {MODEL_SAVE_PATH}")
+    print(f"  Model saved to: {MODEL_SAVE_PATH}")
     
     # ─── Step 6: Evaluate on test set ─────────────────────────────────────
-    print("\n📈 Step 6: Evaluating on test set...")
+    print("\nStep 6: Evaluating on test set...")
     
     # Get predictions for each test engine
     model.eval()
@@ -201,7 +204,7 @@ def main():
     print(f"{'='*60}")
     
     # ─── Step 7: Generate all visualizations ──────────────────────────────
-    print("\n🎨 Step 7: Generating visualizations...")
+    print("\nStep 7: Generating visualizations...")
     plot_training_curves(history, save_dir=FIGURES_DIR)
     plot_predictions_scatter(test_predictions, y_test, save_dir=FIGURES_DIR)
     plot_error_distribution(test_predictions, y_test, save_dir=FIGURES_DIR)
@@ -210,7 +213,7 @@ def main():
     
     # ─── Summary ──────────────────────────────────────────────────────────
     print(f"\n{'='*60}")
-    print(f"  ✅ Pipeline complete!")
+    print(f"  Pipeline complete!")
     print(f"{'='*60}")
     print(f"  Model checkpoint: {MODEL_SAVE_PATH}")
     print(f"  Figures saved to: {FIGURES_DIR}/")

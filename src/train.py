@@ -2,7 +2,10 @@
 train.py — Training loop and evaluation for the LSTM RUL model.
 
 Implements a standard PyTorch training pipeline with:
-    - MSE loss (standard for regression)
+    - Asymmetric MSE loss that penalizes late predictions more heavily.
+      Late predictions (predicting RUL too high) are dangerous because
+      they can cause missed failures. Early predictions (RUL too low)
+      just trigger extra maintenance — costly but safe.
     - Adam optimizer with learning rate scheduling
     - Training/validation split for monitoring overfitting
     - Early stopping (optional) to prevent overtraining
@@ -22,6 +25,51 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, TensorDataset
 from tqdm import tqdm
+
+
+class AsymmetricMSELoss(nn.Module):
+    """
+    Asymmetric MSE loss that penalizes late predictions more heavily.
+    
+    In predictive maintenance, the cost of errors is NOT symmetric:
+        - Late prediction (predicted > actual): The model says the engine
+          has more life than it actually does → could miss a failure.
+          This is DANGEROUS and must be heavily penalized.
+        - Early prediction (predicted < actual): The model says the engine
+          will fail sooner than it will → triggers unnecessary maintenance.
+          This is COSTLY but SAFE.
+    
+    The loss is:
+        L = mean(w_i * (pred_i - target_i)^2)
+    where:
+        w_i = late_penalty_weight  if pred_i > target_i  (late/overestimate)
+        w_i = 1.0                  if pred_i <= target_i (early/conservative)
+    
+    Args:
+        late_penalty_weight: Multiplier for late prediction errors (default: 3.0).
+            Higher values push the model toward conservative predictions.
+            A value of 1.0 recovers standard MSE.
+    """
+    
+    def __init__(self, late_penalty_weight: float = 3.0):
+        super(AsymmetricMSELoss, self).__init__()
+        self.late_penalty_weight = late_penalty_weight
+    
+    def forward(self, predictions: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        errors = predictions - targets
+        squared_errors = errors ** 2
+        
+        # Weight matrix: 1.0 for early predictions, late_penalty_weight for late
+        weights = torch.where(
+            errors > 0,
+            torch.tensor(self.late_penalty_weight, device=errors.device, dtype=errors.dtype),
+            torch.tensor(1.0, device=errors.device, dtype=errors.dtype),
+        )
+        
+        return torch.mean(weights * squared_errors)
+    
+    def __repr__(self):
+        return f"AsymmetricMSELoss(late_penalty_weight={self.late_penalty_weight})"
 
 
 def train_one_epoch(model, dataloader, criterion, optimizer, device):
@@ -125,7 +173,8 @@ def compute_metrics(predictions: np.ndarray, targets: np.ndarray):
 
 def train_model(model, X_train, y_train, X_val, y_val, device,
                 epochs: int = 50, batch_size: int = 256,
-                learning_rate: float = 0.001, patience: int = 10):
+                learning_rate: float = 0.001, patience: int = 10,
+                late_penalty_weight: float = 3.0):
     """
     Full training loop with validation monitoring.
     
@@ -133,11 +182,14 @@ def train_model(model, X_train, y_train, X_val, y_val, device,
         model:         The LSTM model
         X_train/y_train: Training sequences and targets
         X_val/y_val:     Validation sequences and targets 
-        device:        torch.device (cpu/cuda/mps)
-        epochs:        Maximum number of training epochs
-        batch_size:    Mini-batch size
-        learning_rate: Initial learning rate for Adam
-        patience:      Early stopping patience (epochs without improvement)
+        device:              torch.device (cpu/cuda/mps)
+        epochs:              Maximum number of training epochs
+        batch_size:          Mini-batch size
+        learning_rate:       Initial learning rate for Adam
+        patience:            Early stopping patience (epochs without improvement)
+        late_penalty_weight: How much more to penalize late predictions vs early.
+                             1.0 = standard MSE, >1.0 = penalize overestimation.
+                             Default 3.0 means late errors cost 3x more.
     
     Returns:
         history: Dict with training/validation metrics per epoch
@@ -156,7 +208,8 @@ def train_model(model, X_train, y_train, X_val, y_val, device,
     val_loader   = DataLoader(val_dataset,   batch_size=batch_size, shuffle=False)
     
     # ─── Loss, optimizer, scheduler ───────────────────────────────────────
-    criterion = nn.MSELoss()
+    criterion = AsymmetricMSELoss(late_penalty_weight=late_penalty_weight)
+    print(f"  Loss function: {criterion}")
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     
     # Reduce learning rate when validation loss plateaus
@@ -221,7 +274,7 @@ def train_model(model, X_train, y_train, X_val, y_val, device,
         else:
             epochs_no_improve += 1
             if epochs_no_improve >= patience:
-                print(f"\n  ⚠ Early stopping at epoch {epoch} (no improvement for {patience} epochs)")
+                print(f"\n  ! Early stopping at epoch {epoch} (no improvement for {patience} epochs)")
                 break
     
     elapsed = time.time() - start_time

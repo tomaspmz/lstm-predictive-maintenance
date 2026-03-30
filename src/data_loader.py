@@ -69,10 +69,10 @@ def download_dataset(data_dir: str = "data", subset: str = "FD001") -> str:
     
     # Check if data already exists
     if all(os.path.exists(os.path.join(data_dir, f)) for f in files):
-        print("✓ Dataset already downloaded.")
+        print("Dataset already downloaded.")
         return data_dir
 
-    print(f"⬇ Downloading C-MAPSS {subset} dataset...")
+    print(f"Downloading C-MAPSS {subset} dataset...")
     for fname in files:
         url = f"{_BASE_URL}/{fname}"
         dest = os.path.join(data_dir, fname)
@@ -87,9 +87,9 @@ def download_dataset(data_dir: str = "data", subset: str = "FD001") -> str:
                 f"  https://www.kaggle.com/datasets/behrad3d/"
                 f"nasa-cmapss1-turbofan-engine-degradation-dataset"
             )
-        print(f"✓ ({size:,} bytes)")
+        print(f"Done ({size:,} bytes)")
     
-    print("✓ Dataset ready.\n")
+    print("Dataset ready.\n")
     return data_dir
 
 

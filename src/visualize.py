@@ -115,7 +115,7 @@ def plot_training_curves(history: dict, save_dir: str = "results/figures"):
     path = os.path.join(save_dir, "training_curves.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
 
 
 def plot_predictions_scatter(predictions: np.ndarray, targets: np.ndarray,
@@ -180,7 +180,7 @@ def plot_predictions_scatter(predictions: np.ndarray, targets: np.ndarray,
     path = os.path.join(save_dir, "predictions_scatter.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
 
 
 def plot_error_distribution(predictions: np.ndarray, targets: np.ndarray,
@@ -244,7 +244,7 @@ def plot_error_distribution(predictions: np.ndarray, targets: np.ndarray,
     path = os.path.join(save_dir, "error_distribution.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
 
 
 def plot_engine_predictions(predictions: np.ndarray, targets: np.ndarray,
@@ -287,7 +287,7 @@ def plot_engine_predictions(predictions: np.ndarray, targets: np.ndarray,
     path = os.path.join(save_dir, "engine_predictions.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
 
 
 def plot_sensor_degradation(train_df: pd.DataFrame, feature_cols: list,
@@ -337,7 +337,7 @@ def plot_sensor_degradation(train_df: pd.DataFrame, feature_cols: list,
     path = os.path.join(save_dir, "sensor_degradation.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
 
 
 def plot_rul_timeline(train_df: pd.DataFrame, engine_ids: list = None,
@@ -381,7 +381,7 @@ def plot_rul_timeline(train_df: pd.DataFrame, engine_ids: list = None,
     path = os.path.join(save_dir, "rul_timeline.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
 
 
 def plot_model_summary(predictions: np.ndarray, targets: np.ndarray,
@@ -465,4 +465,4 @@ def plot_model_summary(predictions: np.ndarray, targets: np.ndarray,
     path = os.path.join(save_dir, "model_summary.png")
     fig.savefig(path)
     plt.close(fig)
-    print(f"  ✓ Saved: {path}")
+    print(f"  Saved: {path}")
